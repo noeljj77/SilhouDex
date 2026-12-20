@@ -91,7 +91,7 @@ docs/             setup guide for Google sign-in, README images and the demo GIF
 
 ## Quality
 
-- **660+ unit and component tests** cover the game rules, scoring, clue generation, daily schedule, streak edge cases, persistence and migrations, every achievement, the share output, cloud merging and syncing (including failure cases), and full Daily and Practice games.
+- **690+ unit and component tests** cover the game rules, scoring, clue generation, daily schedule, streak edge cases, persistence and migrations, every achievement, the share output, cloud merging and syncing (including failure cases), and full Daily and Practice games.
 - **Browser tests** (`e2e/`, Playwright) drive the production build in a real browser: a whole Daily game with a refresh in the middle, the locked day, sharing, Practice staying separate, the UTC-midnight rollover, a corrupt save and going offline. They also check that nothing scrolls sideways at ten widths from 320 to 1920 pixels, that the console is clean and the Content-Security-Policy is strict, and that axe finds no violations (WCAG 2.2 AA) on every screen, dialog and game state, on a phone and a desktop.
 - **Accessibility:** beyond the automated scan, the guess box and dialogs work by keyboard with screen-reader labels, tiles are named by what they show, and reduced motion stops the decorative animation.
 - **Continuous integration:** every push and pull request runs the formatting check, lint, unit tests, build and the browser tests. Only a green run on `main` is published, and Dependabot keeps dependencies current.
