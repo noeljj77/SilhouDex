@@ -130,7 +130,7 @@ export function drawShareCard(
   ctx.shadowOffsetY = 6;
   text(ctx, 'SilhouDex', 226, 168, '700 92px', '#ffffff', 'left', CARD_DISPLAY_FONT_FAMILY);
   ctx.restore();
-  text(ctx, 'Every shadow has a story.', 230, 208, '500 28px', 'rgba(255,255,255,0.92)', 'left');
+  text(ctx, "Who's that Pokémon.", 230, 208, '500 28px', 'rgba(255,255,255,0.92)', 'left');
   text(
     ctx,
     `Daily Silhouette · #${data.challengeNumber}`,

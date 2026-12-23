@@ -61,7 +61,7 @@ export function SilhouetteLabPage() {
         <h1 className="bg-linear-to-r from-lens to-lcd bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-5xl">
           SilhouDex
         </h1>
-        <p className="text-violet-200/80">Every shadow has a story.</p>
+        <p className="text-violet-200/80">Who&rsquo;s that Pokémon.</p>
         <p className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-volt/40 px-3 py-1 text-xs text-volt">
           <Sparkles size={14} aria-hidden /> Silhouette Lab — developer preview (shows answers)
         </p>

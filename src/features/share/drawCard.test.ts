@@ -50,7 +50,7 @@ describe('drawShareCard: spoiler-free', () => {
     expect(texts).toEqual(
       expect.arrayContaining([
         'SilhouDex',
-        'Every shadow has a story.',
+        "Who's that Pokémon.",
         'Daily Silhouette · #12',
         '70',
         '/100',

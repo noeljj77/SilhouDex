@@ -1,7 +1,7 @@
 {
   "name": "SilhouDex",
   "short_name": "SilhouDex",
-  "description": "A daily Pokémon silhouette guessing game. Every shadow has a story.",
+  "description": "A daily Pokémon silhouette guessing game. Who's that Pokémon.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
