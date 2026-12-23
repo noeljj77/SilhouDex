@@ -1,4 +1,5 @@
 import { RotateCcw, Search } from 'lucide-react';
+import { RadioGroup } from '../../components/RadioGroup.tsx';
 import {
   DEFAULT_FILTERS,
   SORT_LABELS,
@@ -53,24 +54,13 @@ export function PokedexFilterBar({
             className="dex-field h-11 !min-h-0 !pl-10"
           />
         </div>
-        <div
-          role="radiogroup"
-          aria-label="Show"
-          className="inline-flex w-fit gap-1 rounded-xl border-2 border-ink bg-panel p-1"
-        >
-          {STATUS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={filters.status === value}
-              onClick={() => set('status', value)}
-              className={`min-h-9 rounded-lg px-3 font-display text-sm transition ${filters.status === value ? 'bg-dex text-white' : 'text-ink-soft hover:bg-paper'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label="Show"
+          options={STATUS}
+          value={filters.status}
+          onChange={(status) => set('status', status)}
+          buttonClassName="px-3"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:flex md:flex-wrap md:items-end">
