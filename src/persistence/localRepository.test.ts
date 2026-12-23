@@ -67,6 +67,14 @@ describe('createLocalRepository', () => {
     expect(localStorage.getItem(backups()[0]!)).toBe('{not json');
   });
 
+  it('backs up corrupt data once, not on every visit', () => {
+    vi.spyOn(Date, 'now').mockReturnValueOnce(1).mockReturnValueOnce(2);
+    localStorage.setItem(STORAGE_KEY, '{not json');
+    make().load();
+    make().load();
+    expect(backups()).toHaveLength(1);
+  });
+
   it('backs up data that is not progress at all', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([1, 2, 3]));
     expect(make().load().daily.results).toEqual({});

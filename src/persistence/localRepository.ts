@@ -50,11 +50,12 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
   let mode: StorageMode = store ? 'persistent' : 'memory';
 
   /** Keeps a copy of data we cannot read, so nothing is ever silently lost. */
-  const backUp = (raw: string) => {
+  const backUp = (raw: string): boolean => {
     try {
       store?.setItem(`${BACKUP_PREFIX}${Date.now()}`, raw);
+      return true;
     } catch {
-      // Backup is best effort.
+      return false; // best effort
     }
   };
 
@@ -96,6 +97,12 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
     },
     load() {
       const fresh = () => createEmptyProgress(now(), playerId());
+      /** Moves unreadable data aside, so the next visit does not find it and copy it again. */
+      const startOver = (unreadable: string) => {
+        const data = fresh();
+        if (backUp(unreadable)) save(data);
+        return data;
+      };
       if (!store) return fresh();
       let raw: string | null;
       try {
@@ -110,8 +117,7 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
       try {
         parsed = JSON.parse(raw);
       } catch {
-        backUp(raw);
-        return fresh();
+        return startOver(raw);
       }
 
       const result = migrateToCurrent(parsed, { now: now(), playerId: playerId() });
@@ -126,8 +132,7 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
         mode = 'read-only';
         return fresh();
       }
-      backUp(raw);
-      return fresh();
+      return startOver(raw);
     },
   };
 }
