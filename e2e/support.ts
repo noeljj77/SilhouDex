@@ -110,7 +110,11 @@ export async function dismissToasts(page: Page) {
   const buttons = page.locator('div.fixed[aria-live=polite] button');
   for (let quiet = 0; quiet < 3;) {
     if (await buttons.count()) {
-      await buttons.first().click({ force: true });
+      // It may time out by itself between the check and the click, which is just as good.
+      await buttons
+        .first()
+        .click({ force: true, timeout: 1000 })
+        .catch(() => {});
       quiet = 0;
     } else {
       quiet++;
