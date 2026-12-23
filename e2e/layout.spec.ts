@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp, seededProgress } from './support.ts';
+import { answerFor, gameReady, guess, openApp, seededProgress } from './support.ts';
 
 const ROUTES = ['daily', 'practice', 'pokedex', 'achievements', 'profile'] as const;
 
@@ -22,6 +22,17 @@ test.describe('layout', () => {
       }
     });
   }
+
+  test('achievement pop-ups leave the header buttons free on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openApp(page);
+    await gameReady(page);
+    await guess(page, answerFor(1));
+    await expect(page.getByText('Achievement unlocked').first()).toBeVisible();
+    // A real click fails if anything is on top of the button.
+    await page.getByRole('button', { name: 'How to play' }).click({ timeout: 3000 });
+    await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible();
+  });
 
   test('the tab bar sits at the bottom until the desktop breakpoint', async ({ page }) => {
     await openApp(page);

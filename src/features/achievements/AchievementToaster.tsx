@@ -40,7 +40,7 @@ export function AchievementToaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-3 z-40 flex flex-col items-center gap-2 px-3 md:items-end md:pr-6"
+      className="pointer-events-none fixed inset-x-0 top-20 z-40 flex flex-col items-center gap-2 px-3 md:top-3 md:items-end md:pr-6"
     >
       <AnimatePresence>
         {visible.map((id) => {
