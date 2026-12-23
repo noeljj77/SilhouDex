@@ -56,6 +56,19 @@ export interface SyncOptions {
   now?: () => string;
 }
 
+/** Firestore waits for a connection rather than failing without one, so waiting has to be limited. */
+const REPLY_TIMEOUT_MS = 15_000;
+/** Signing out waits only this long for a last save. The progress stays on the device either way. */
+const SIGN_OUT_WAIT_MS = 5000;
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('The cloud did not answer in time')), ms);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
 const OFFLINE = 'Could not reach the cloud. Your progress is still saved on this device.';
 
 /**
@@ -110,7 +123,7 @@ export function createSyncController(
    * 'stale' means the player signed out or switched while it was loading, so nothing was applied.
    */
   async function pull(id: string): Promise<'ok' | 'blocked' | 'stale'> {
-    const json = await backend.load(id);
+    const json = await withTimeout(backend.load(id), REPLY_TIMEOUT_MS);
     if (uid !== id) return 'stale';
     if (json === null) return 'ok';
     let parsed: unknown;
@@ -144,7 +157,7 @@ export function createSyncController(
 
   async function push(id: string) {
     const snapshot = store.getSnapshot();
-    await backend.save(id, JSON.stringify(snapshot));
+    await withTimeout(backend.save(id, JSON.stringify(snapshot)), REPLY_TIMEOUT_MS);
     if (uid === id) savedSettings = snapshot.settings;
   }
 
@@ -239,7 +252,7 @@ export function createSyncController(
     },
     async signOut() {
       // Save anything still waiting, so signing out never loses the last few moves.
-      if (timer) await run(flush);
+      if (timer) await withTimeout(run(flush), SIGN_OUT_WAIT_MS).catch(() => {});
       await backend.signOut();
     },
     refresh() {

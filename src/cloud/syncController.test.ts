@@ -303,4 +303,36 @@ describe('createSyncController', () => {
       expect(store.getSnapshot().settings.difficulty).toBe('easy');
     });
   });
+
+  describe('when the connection hangs instead of failing (as Firestore does offline)', () => {
+    const never = () => new Promise<never>(() => {});
+
+    it('still signs out', async () => {
+      const backend = fakeBackend();
+      controller = createSyncController(store, backend, { now: () => NOW });
+      await controller.signIn();
+      await vi.advanceTimersByTimeAsync(0);
+      backend.save.mockImplementation(never);
+      store.setDifficulty('hard');
+      void controller.signOut();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(controller.getState().status).toBe('signed-out');
+    });
+
+    it('says the progress is only on this device, and saves it after a refresh', async () => {
+      const backend = fakeBackend();
+      controller = createSyncController(store, backend, { now: () => NOW });
+      await controller.signIn();
+      await vi.advanceTimersByTimeAsync(0);
+      backend.save.mockImplementationOnce(never);
+      store.setDifficulty('hard');
+      await vi.advanceTimersByTimeAsync(2000 + 15_000);
+      expect(controller.getState()).toMatchObject({ status: 'error' });
+
+      controller.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(controller.getState().status).toBe('synced');
+      expect((JSON.parse(backend.docs['u1']!) as ProgressData).settings.difficulty).toBe('hard');
+    });
+  });
 });
