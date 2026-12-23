@@ -12,7 +12,7 @@ const SIGN_IN_ERRORS: Record<string, SignInOutcome> = {
   'auth/network-request-failed': 'offline',
 };
 
-/** Firebase's code is loaded on demand, so it never slows down a visit that does not sign in. */
+/** Firebase's code is loaded on demand, apart from the game's own. */
 const loadAuth = () => Promise.all([import('firebase/app'), import('firebase/auth')]);
 const loadStore = () => Promise.all([import('firebase/app'), import('firebase/firestore')]);
 
@@ -56,24 +56,50 @@ const toUser = (u: {
   photoUrl: u.photoURL,
 });
 
-/** Google sign-in with Firebase Auth, and one Firestore document per player. */
-export function createFirebaseBackend(): CloudBackend {
+/** Runs `task` once the page has loaded and has nothing better to do. Returns a way to cancel it. */
+function whenIdle(task: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(task, { timeout: 3000 });
+    else timer = setTimeout(task, 1000); // Safari
+  };
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener('load', wait);
+  };
+}
+
+/**
+ * Google sign-in with Firebase Auth, and one Firestore document per player.
+ *
+ * Most visitors never sign in, so for them (`usedBefore: false`) Firebase waits until the game is up.
+ * It is still fetched ahead of a tap on "Sign in": phones only allow the sign-in window to open
+ * straight from the tap, not after a download.
+ */
+export function createFirebaseBackend({ usedBefore }: { usedBefore: boolean }): CloudBackend {
   return {
     onAuthChange(callback) {
       let stopped = false;
       let unsubscribe = () => {};
-      getAuthModules()
-        .then(({ auth, api }) => {
-          if (stopped) return;
-          unsubscribe = api.onAuthStateChanged(auth, (u) => {
-            // Signed-in players need the database next, so start loading it now.
-            if (u) void getStoreModules().catch(() => {});
-            callback(u ? toUser(u) : null);
-          });
-        })
-        .catch(() => callback(null));
+      const watch = () =>
+        void getAuthModules()
+          .then(({ auth, api }) => {
+            if (stopped) return;
+            unsubscribe = api.onAuthStateChanged(auth, (u) => {
+              // Signed-in players need the database next, so start loading it now.
+              if (u) void getStoreModules().catch(() => {});
+              callback(u ? toUser(u) : null);
+            });
+          })
+          .catch(() => callback(null));
+      let cancelWait = () => {};
+      if (usedBefore) watch();
+      else cancelWait = whenIdle(watch);
       return () => {
         stopped = true;
+        cancelWait();
         unsubscribe();
       };
     },

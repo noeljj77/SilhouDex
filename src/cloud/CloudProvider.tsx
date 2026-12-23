@@ -3,7 +3,7 @@ import { useProgressStore } from '../app/progressStore.ts';
 import { CloudContext } from './useCloud.ts';
 import { createFirebaseBackend } from './firebaseBackend.ts';
 import { isCloudConfigured } from './firebaseConfig.ts';
-import { createSyncController, type CloudController } from './syncController.ts';
+import { createSyncController, localOwnerMemory, type CloudController } from './syncController.ts';
 
 /** Re-check the cloud when the player comes back to the tab after at least this long. */
 const REFRESH_AFTER_MS = 60_000;
@@ -22,7 +22,12 @@ export function CloudProvider({
   const store = useProgressStore();
   const [value] = useState<CloudController | null>(() => {
     if (controller) return controller;
-    return isCloudConfigured ? createSyncController(store, createFirebaseBackend()) : null;
+    return isCloudConfigured
+      ? createSyncController(
+          store,
+          createFirebaseBackend({ usedBefore: localOwnerMemory.get() !== null }),
+        )
+      : null;
   });
 
   useEffect(() => {

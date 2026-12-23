@@ -20,9 +20,9 @@ vi.mock('firebase/auth', () => auth);
 vi.mock('firebase/firestore', () => firestore);
 
 /** A fresh copy each time, because the module remembers what it has loaded. */
-async function newBackend() {
+async function newBackend(usedBefore = true) {
   vi.resetModules();
-  return (await import('./firebaseBackend.ts')).createFirebaseBackend();
+  return (await import('./firebaseBackend.ts')).createFirebaseBackend({ usedBefore });
 }
 
 beforeEach(() => {
@@ -69,6 +69,17 @@ describe('watching who is signed in', () => {
       { uid: 'u2', name: 'Trainer', photoUrl: null },
       null,
     ]);
+  });
+
+  it('waits for a quiet moment on a device that has never signed in', async () => {
+    let quiet: () => void = () => {};
+    vi.stubGlobal('requestIdleCallback', (task: () => void) => (quiet = task));
+    (await newBackend(false)).onAuthChange(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(auth.getAuth).not.toHaveBeenCalled();
+    quiet();
+    await vi.waitFor(() => expect(auth.onAuthStateChanged).toHaveBeenCalled());
+    vi.unstubAllGlobals();
   });
 
   it('never starts when it was stopped before Firebase had loaded', async () => {
