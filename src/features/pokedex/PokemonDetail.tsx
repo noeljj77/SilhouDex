@@ -4,20 +4,9 @@ import { typeStyle } from '../../components/typeColors.ts';
 import { useDialogKeys } from '../../components/useDialogKeys.ts';
 import { hrefFor } from '../../app/router.ts';
 import { spriteUrl } from '../../data/sprites.ts';
+import { formatLongDate } from '../../lib/format.ts';
 import { pokedexLabel } from './pokedexLabel.ts';
 import type { PokedexRow } from '../../domain/pokedex/browse.ts';
-
-const formatDate = (iso: string) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? 'Unknown'
-    : date.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
-};
 
 const MODE_NAMES = { daily: 'Daily Silhouette', practice: 'Practice' } as const;
 
@@ -42,7 +31,7 @@ export function PokemonDetail({ row, onClose }: { row: PokedexRow; onClose(): vo
         aria-modal="true"
         aria-label={pokedexLabel(entry.id, discovery ? entry.name : undefined)}
         onKeyDown={onKeyDown}
-        className="relative flex max-h-full w-full max-w-md flex-col gap-4 dex-card overflow-y-auto !rounded-3xl p-5"
+        className="relative flex max-h-full w-full max-w-md flex-col gap-4 dex-card overflow-y-auto rounded-3xl p-5"
       >
         <button
           ref={closeRef}
@@ -89,8 +78,14 @@ export function PokemonDetail({ row, onClose }: { row: PokedexRow; onClose(): vo
               </ul>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <Fact label="First discovered" value={formatDate(discovery.firstDiscoveredAt)} />
-              <Fact label="Last discovered" value={formatDate(discovery.lastDiscoveredAt)} />
+              <Fact
+                label="First discovered"
+                value={formatLongDate(discovery.firstDiscoveredAt) ?? 'Unknown'}
+              />
+              <Fact
+                label="Last discovered"
+                value={formatLongDate(discovery.lastDiscoveredAt) ?? 'Unknown'}
+              />
               <Fact label="Times identified" value={String(discovery.timesDiscovered)} />
               <Fact
                 label="Discovered in"
@@ -108,10 +103,10 @@ export function PokemonDetail({ row, onClose }: { row: PokedexRow; onClose(): vo
               Identify this Pokémon in a game to add it to your Pokédex. Giving up does not count.
             </p>
             <div className="flex flex-wrap justify-center gap-2">
-              <a href={hrefFor('daily')} className="dex-btn !min-h-10 !text-sm">
+              <a href={hrefFor('daily')} className="dex-btn min-h-10 text-sm">
                 <Sparkles size={16} aria-hidden /> Daily challenge
               </a>
-              <a href={hrefFor('practice')} className="dex-btn !min-h-10 !text-sm">
+              <a href={hrefFor('practice')} className="dex-btn min-h-10 text-sm">
                 Practice
               </a>
             </div>

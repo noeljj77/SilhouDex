@@ -16,6 +16,7 @@ import { useUtcClock } from '../features/daily/useUtcClock.ts';
 import { GuessDistributionChart } from '../features/profile/GuessDistributionChart.tsx';
 import { MonthCalendarView } from '../features/profile/MonthCalendarView.tsx';
 import { StatCard } from '../features/profile/StatCard.tsx';
+import { formatLongDate } from '../lib/format.ts';
 import { toDateKey } from '../lib/utcDate.ts';
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
@@ -38,15 +39,7 @@ export function ProfilePage() {
   const startDate = calendarStart(LAUNCH_DATE, progress.player.createdAt, progress.daily.results);
   const todayResult = progress.daily.results[today];
 
-  const since = new Date(progress.player.createdAt);
-  const sinceText = Number.isNaN(since.getTime())
-    ? null
-    : since.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
+  const sinceText = formatLongDate(progress.player.createdAt);
 
   return (
     <main className="flex flex-col gap-8">
@@ -61,7 +54,7 @@ export function ProfilePage() {
       {store.storageMode !== 'persistent' && (
         <p
           role="status"
-          className="dex-card !border-ink bg-[#fff4c2] p-3 text-sm font-semibold text-ink"
+          className="dex-card border-ink bg-[#fff4c2] p-3 text-sm font-semibold text-ink"
         >
           {store.storageMode === 'read-only'
             ? 'This browser holds progress from a newer version of SilhouDex, so nothing new is being saved.'
@@ -152,7 +145,7 @@ export function ProfilePage() {
                 hint="Solved with no wrong guess"
               />
             </dl>
-            <div className="dex-card !rounded-3xl p-4 sm:p-5">
+            <div className="dex-card rounded-3xl p-4 sm:p-5">
               <GuessDistributionChart stats={daily} />
             </div>
           </>
@@ -194,7 +187,7 @@ export function ProfilePage() {
               of {collection.total} Pokémon discovered ({collection.percent}%)
             </span>
           </p>
-          <a href={hrefFor('pokedex')} className="dex-btn dex-btn-yellow !min-h-10 !text-sm">
+          <a href={hrefFor('pokedex')} className="dex-btn dex-btn-yellow min-h-10 text-sm">
             <BookOpen size={16} aria-hidden /> Open Pokédex
           </a>
         </div>

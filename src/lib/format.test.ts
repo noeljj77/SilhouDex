@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown } from './format.ts';
+import { formatCountdown, formatLongDate } from './format.ts';
 
 describe('formatCountdown', () => {
   it.each([
@@ -14,5 +14,15 @@ describe('formatCountdown', () => {
     [-500, '00:00:00'],
   ])('formats %i ms as %s', (ms, text) => {
     expect(formatCountdown(ms)).toBe(text);
+  });
+});
+
+describe('formatLongDate', () => {
+  it('gives the UTC date in words, whatever the time zone', () => {
+    expect(formatLongDate('2026-11-05T23:59:00.000Z')).toBe('5 November 2026');
+  });
+
+  it('is null for something that is not a date', () => {
+    expect(formatLongDate('nonsense')).toBeNull();
   });
 });
