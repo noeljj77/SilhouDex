@@ -29,7 +29,7 @@ export function HowToPlay() {
         type="button"
         aria-label="How to play"
         onClick={() => setOpen(true)}
-        className="dex-btn !size-10 !min-h-0 !rounded-full !p-0"
+        className="dex-btn size-10 min-h-0 rounded-full p-0"
       >
         <CircleHelp size={20} aria-hidden />
       </button>
@@ -57,7 +57,7 @@ function HowToPlayCard({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="dex-card flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto !rounded-3xl p-5"
+        className="dex-card flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-3xl p-5"
       >
         <h2 id={titleId} className="font-display text-3xl text-ink">
           How to play

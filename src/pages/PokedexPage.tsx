@@ -88,7 +88,7 @@ export function PokedexPage({ index = pokedexIndex }: { index?: PokedexIndex }) 
                       generation: f.generation === g.generation ? 'all' : g.generation,
                     }))
                   }
-                  className={`dex-chip cursor-pointer tabular-nums transition ${filters.generation === g.generation ? '!bg-dex !text-white' : g.discovered === g.total ? '!bg-volt' : 'hover:bg-paper'}`}
+                  className={`dex-chip cursor-pointer tabular-nums transition ${filters.generation === g.generation ? 'bg-dex text-white' : g.discovered === g.total ? 'bg-volt' : 'hover:bg-paper'}`}
                 >
                   Gen {romanGeneration(g.generation)} · {g.discovered}/{g.total}
                 </button>

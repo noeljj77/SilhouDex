@@ -153,21 +153,21 @@ function GiveUp({ disabled, onConfirm }: { disabled: boolean; onConfirm(): void 
     <div
       role="alertdialog"
       aria-label="Confirm giving up"
-      className="dex-card flex flex-wrap items-center gap-3 !border-dex bg-[#fff1f1] p-3 text-sm text-ink !shadow-[0_4px_0_var(--color-dex)]"
+      className="dex-card flex flex-wrap items-center gap-3 border-dex bg-[#fff1f1] p-3 text-sm text-ink shadow-[0_4px_0_var(--color-dex)]"
     >
       <span>Give up? You score 0 and the answer is revealed.</span>
       <span className="flex gap-2">
         <button
           type="button"
           onClick={onConfirm}
-          className="dex-btn dex-btn-red !min-h-9 !px-3 !text-sm"
+          className="dex-btn dex-btn-red min-h-9 px-3 text-sm"
         >
           Yes, reveal it
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="dex-btn !min-h-9 !px-3 !text-sm"
+          className="dex-btn min-h-9 px-3 text-sm"
         >
           Keep playing
         </button>

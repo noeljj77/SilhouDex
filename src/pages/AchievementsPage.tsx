@@ -62,7 +62,7 @@ export function AchievementsPage() {
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={`dex-chip min-h-9 cursor-pointer !px-4 !text-sm transition ${category === c ? '!bg-dex !text-white' : 'hover:bg-paper'}`}
+                className={`dex-chip min-h-9 cursor-pointer px-4 text-sm transition ${category === c ? 'bg-dex text-white' : 'hover:bg-paper'}`}
               >
                 {c === 'all' ? 'All' : CATEGORY_LABELS[c]}
               </button>

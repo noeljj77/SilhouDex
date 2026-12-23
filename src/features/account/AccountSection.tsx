@@ -72,7 +72,7 @@ export function AccountSection() {
         <button
           type="button"
           onClick={() => void controller.signOut()}
-          className="dex-btn !min-h-10 !text-sm"
+          className="dex-btn min-h-10 text-sm"
         >
           <LogOut size={16} aria-hidden /> Sign out
         </button>

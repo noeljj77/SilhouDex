@@ -41,7 +41,7 @@ export function ResultPanel({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 200, damping: 22 }}
-      className="dex-card flex flex-col gap-4 overflow-hidden !rounded-3xl pb-5"
+      className="dex-card flex flex-col gap-4 overflow-hidden rounded-3xl pb-5"
     >
       <div
         className={`flex items-center gap-2 border-b-2 border-ink px-5 py-3 font-display text-xl ${result.status === 'won' ? 'bg-volt' : 'bg-line'} ${tone}`}
@@ -76,7 +76,7 @@ export function ResultPanel({
       </dl>
 
       {isNewDiscovery && (
-        <p className="dex-chip mx-5 w-fit bg-lens-deep !py-1.5 !text-sm !text-white">
+        <p className="dex-chip mx-5 w-fit bg-lens-deep py-1.5 text-sm text-white">
           <Sparkles size={16} aria-hidden /> New discovery added to your Pokédex!
         </p>
       )}

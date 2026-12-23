@@ -16,7 +16,7 @@ const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'undiscovered', label: 'Undiscovered' },
 ];
 
-const selectClass = 'dex-field h-11 !min-h-0 text-sm font-medium';
+const selectClass = 'dex-field h-11 min-h-0 text-sm font-medium';
 
 export function PokedexFilterBar({
   filters,
@@ -51,7 +51,7 @@ export function PokedexFilterBar({
             value={filters.query}
             onChange={(e) => set('query', e.target.value)}
             autoComplete="off"
-            className="dex-field h-11 !min-h-0 !pl-10"
+            className="dex-field h-11 min-h-0 pl-10"
           />
         </div>
         <RadioGroup

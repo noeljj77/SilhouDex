@@ -205,7 +205,7 @@ function ActionButton({
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" onClick={onClick} className="dex-btn !text-sm">
+    <button type="button" onClick={onClick} className="dex-btn text-sm">
       {icon}
       {children}
     </button>

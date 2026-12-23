@@ -85,10 +85,10 @@ function DailyFooter({ result }: { result: GameResult }) {
     <div className="flex flex-col gap-4">
       {entry && <ShareResult result={result} entry={entry} />}
       <div className="flex flex-wrap gap-2 border-t-2 border-line pt-4">
-        <a href={hrefFor('practice')} className="dex-btn !min-h-10 !text-sm">
+        <a href={hrefFor('practice')} className="dex-btn min-h-10 text-sm">
           Play Practice
         </a>
-        <a href={hrefFor('pokedex')} className="dex-btn !min-h-10 !text-sm">
+        <a href={hrefFor('pokedex')} className="dex-btn min-h-10 text-sm">
           View Pokédex
         </a>
       </div>

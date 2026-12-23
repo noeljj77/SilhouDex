@@ -17,7 +17,7 @@ export function AccountButton() {
         onClick={() => void controller.signIn()}
         disabled={state.status === 'signing-in'}
         aria-label="Sign in with Google"
-        className="dex-btn !min-h-10 !gap-2 !px-3 !text-sm"
+        className="dex-btn min-h-10 gap-2 px-3 text-sm"
       >
         <GoogleIcon />
         {/* Icon only on the narrowest phones, where the header has no room for the word. */}

@@ -114,7 +114,7 @@ export function GuessInput({ disabled = false, guessedIds, onGuess }: GuessInput
             onKeyDown={onKeyDown}
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
-            className="dex-field h-12 !pl-10"
+            className="dex-field h-12 pl-10"
           />
         </div>
         <button
@@ -132,7 +132,7 @@ export function GuessInput({ disabled = false, guessedIds, onGuess }: GuessInput
           role="listbox"
           aria-label="Matching Pokémon"
           // Opens upward on phones (the box sits low on the screen) and downward on larger screens.
-          className="absolute inset-x-0 bottom-full z-10 mb-1.5 dex-card overflow-hidden !shadow-[0_6px_0_var(--color-ink)] md:bottom-auto md:top-[3.25rem] md:mb-0"
+          className="absolute inset-x-0 bottom-full z-10 mb-1.5 dex-card overflow-hidden shadow-[0_6px_0_var(--color-ink)] md:bottom-auto md:top-[3.25rem] md:mb-0"
         >
           {suggestions.map((entry, i) => {
             const guessed = guessedIds.has(entry.id);

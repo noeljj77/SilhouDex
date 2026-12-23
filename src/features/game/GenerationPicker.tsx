@@ -45,7 +45,7 @@ export function GenerationPicker({
               aria-disabled={lastOne || undefined}
               disabled={disabled}
               onClick={() => toggle(generation)}
-              className={`dex-chip min-h-9 shrink-0 cursor-pointer !px-3 !text-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${on ? '!bg-dex !text-white' : 'enabled:hover:bg-paper'} ${lastOne ? '!cursor-not-allowed' : ''}`}
+              className={`dex-chip min-h-9 shrink-0 cursor-pointer px-3 text-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${on ? 'bg-dex text-white' : 'enabled:hover:bg-paper'} ${lastOne ? 'cursor-not-allowed' : ''}`}
             >
               Gen {romanGeneration(generation)}
             </button>
@@ -55,7 +55,7 @@ export function GenerationPicker({
           type="button"
           disabled={disabled || all}
           onClick={() => onChange([...ALL_GENERATIONS])}
-          className="dex-chip min-h-9 shrink-0 cursor-pointer !px-3 !text-sm enabled:hover:bg-paper disabled:cursor-not-allowed disabled:opacity-60"
+          className="dex-chip min-h-9 shrink-0 cursor-pointer px-3 text-sm enabled:hover:bg-paper disabled:cursor-not-allowed disabled:opacity-60"
         >
           All
         </button>

@@ -62,7 +62,7 @@ export function MonthCalendarView({
   const canGoForward = compareMonths(shown, latest) < 0;
 
   return (
-    <section aria-label="Calendar" className="dex-card !rounded-3xl p-4 sm:p-5">
+    <section aria-label="Calendar" className="dex-card rounded-3xl p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between">
         <button
           type="button"

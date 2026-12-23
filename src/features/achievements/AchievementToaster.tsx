@@ -53,7 +53,7 @@ export function AchievementToaster() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -20, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              className="pointer-events-auto flex w-full max-w-sm items-center gap-3 dex-card !border-ink bg-panel p-3"
+              className="pointer-events-auto flex w-full max-w-sm items-center gap-3 dex-card border-ink bg-panel p-3"
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-ink bg-volt text-ink">
                 <AchievementIcon name={def.icon} size={22} />
