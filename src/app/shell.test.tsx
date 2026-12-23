@@ -1,8 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from './AppShell.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
+import { reloadStaleBuild } from './reloadStaleBuild.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -43,6 +44,20 @@ describe('ErrorBoundary', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reload the page' }));
     expect(reload).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it('tries the page again from "Back to the Daily game", even on the Daily page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let broken = true;
+    const Flaky = () => (broken ? <Boom /> : <p>Working again</p>);
+    render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>,
+    );
+    broken = false;
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the Daily game' }));
+    expect(screen.getByText('Working again')).toBeInTheDocument();
   });
 
   it('logs the error for developers', () => {
@@ -136,5 +151,31 @@ describe('AppShell', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(screen.queryByText(/offline/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('reloadStaleBuild', () => {
+  const missingFile = () => new Event('vite:preloadError', { cancelable: true });
+  const reload = vi.fn();
+  beforeEach(() => {
+    sessionStorage.clear();
+    reload.mockClear();
+    vi.stubGlobal('location', { ...window.location, reload });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reloads once when a page file has gone, then leaves it to the error screen', () => {
+    const [first, second] = [missingFile(), missingFile()];
+    reloadStaleBuild(first);
+    reloadStaleBuild(second);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(first.defaultPrevented).toBe(true);
+    expect(second.defaultPrevented).toBe(false);
+  });
+
+  it('does not reload offline, where that would lose the page altogether', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    reloadStaleBuild(missingFile());
+    expect(reload).not.toHaveBeenCalled();
   });
 });

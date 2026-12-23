@@ -40,7 +40,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           >
             Reload the page
           </button>
-          <a href={hrefFor('daily')} className="dex-btn">
+          {/* On the Daily page itself the link leads nowhere new, so it also tries the page again. */}
+          <a
+            href={hrefFor('daily')}
+            onClick={() => this.setState({ error: null })}
+            className="dex-btn"
+          >
             Back to the Daily game
           </a>
         </div>
