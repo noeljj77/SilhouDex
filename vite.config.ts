@@ -74,11 +74,28 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     restoreMocks: true,
-    // The Pokédex tests render 1,025 tiles in a simulated browser, which is slow on a CI machine.
-    testTimeout: 20_000,
+    projects: [
+      {
+        extends: true,
+        // The pure game logic runs without a browser. That is quicker, and it proves src/domain
+        // and src/lib really use no browser APIs.
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: ['src/{domain,lib}/**/*.test.ts', 'scripts/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/{domain,lib}/**'],
+        },
+      },
+    ],
   },
 });

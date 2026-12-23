@@ -1,7 +1,7 @@
 import { romanGeneration } from '../domain/pokemon/generations.ts';
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useProgress } from '../app/progressStore.ts';
-import { pokedexIndex } from '../data/pokedexIndex.ts';
+import { pokedexIndex, type PokedexIndex } from '../data/pokedexIndex.ts';
 import {
   browsePokedex,
   DEFAULT_FILTERS,
@@ -14,7 +14,8 @@ import { PokedexFilterBar } from '../features/pokedex/PokedexFilterBar.tsx';
 import { PokemonCard } from '../features/pokedex/PokemonCard.tsx';
 import { PokemonDetail } from '../features/pokedex/PokemonDetail.tsx';
 
-export function PokedexPage() {
+/** The collection. Pass `index` in tests to use a smaller Pokédex. */
+export function PokedexPage({ index = pokedexIndex }: { index?: PokedexIndex }) {
   const { discoveries } = useProgress();
   const [filters, setFilters] = useState<PokedexFilters>(DEFAULT_FILTERS);
   const [openId, setOpenId] = useState<SpeciesId | null>(null);
@@ -23,13 +24,13 @@ export function PokedexPage() {
   // Typing stays responsive: the 1,025-tile grid catches up a moment later.
   const deferred = useDeferredValue(filters);
   const rows = useMemo(
-    () => browsePokedex(pokedexIndex.entries, discoveries, deferred),
-    [discoveries, deferred],
+    () => browsePokedex(index.entries, discoveries, deferred),
+    [index, discoveries, deferred],
   );
-  const stats = computeCollectionStats(discoveries, pokedexIndex.entries.length);
+  const stats = computeCollectionStats(discoveries, index.entries.length);
   const progress = useMemo(
-    () => generationProgress(pokedexIndex.entries, discoveries),
-    [discoveries],
+    () => generationProgress(index.entries, discoveries),
+    [index, discoveries],
   );
 
   const open = useCallback((id: SpeciesId, from: HTMLElement) => {
@@ -41,7 +42,7 @@ export function PokedexPage() {
     trigger.current?.focus(); // return to the tile that was opened
   };
 
-  const entry = openId === null ? undefined : pokedexIndex.getById(openId);
+  const entry = openId === null ? undefined : index.getById(openId);
   const openRow = entry ? { entry, discovery: discoveries[entry.id] } : undefined;
 
   return (
@@ -101,7 +102,7 @@ export function PokedexPage() {
         filters={filters}
         onChange={setFilters}
         shown={rows.length}
-        total={pokedexIndex.entries.length}
+        total={index.entries.length}
       />
 
       {rows.length === 0 ? (
