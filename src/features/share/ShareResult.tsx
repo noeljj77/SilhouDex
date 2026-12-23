@@ -40,7 +40,7 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
   useEffect(() => {
     if (!spoilers) return;
     let cancelled = false;
-    loadCardArtwork(entry.artworkUrl).then((loaded) => !cancelled && setArtwork(loaded));
+    void loadCardArtwork(entry.artworkUrl).then((loaded) => !cancelled && setArtwork(loaded));
     return () => {
       cancelled = true;
     };
@@ -60,7 +60,7 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
   // quietly use a different font).
   useEffect(() => {
     let cancelled = false;
-    ensureCardFonts().then(() => !cancelled && setFontsReady(true));
+    void ensureCardFonts().then(() => !cancelled && setFontsReady(true));
     return () => {
       cancelled = true;
     };
@@ -70,7 +70,7 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
   useEffect(() => {
     if (!data || !fontsReady) return;
     let cancelled = false;
-    Promise.resolve().then(() => {
+    void Promise.resolve().then(() => {
       const canvas = renderCard(data, cardOptions);
       if (!cancelled) setPreview(canvas ? canvas.toDataURL('image/png') : null);
     });
@@ -170,14 +170,14 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <ActionButton icon={<Copy size={16} aria-hidden />} onClick={onCopy}>
+        <ActionButton icon={<Copy size={16} aria-hidden />} onClick={() => void onCopy()}>
           Copy result
         </ActionButton>
-        <ActionButton icon={<Download size={16} aria-hidden />} onClick={onDownload}>
+        <ActionButton icon={<Download size={16} aria-hidden />} onClick={() => void onDownload()}>
           Download card
         </ActionButton>
         {canShareNatively() && (
-          <ActionButton icon={<Share2 size={16} aria-hidden />} onClick={onShare}>
+          <ActionButton icon={<Share2 size={16} aria-hidden />} onClick={() => void onShare()}>
             Share
           </ActionButton>
         )}
