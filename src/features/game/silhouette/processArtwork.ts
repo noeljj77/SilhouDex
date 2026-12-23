@@ -18,6 +18,9 @@ export interface ProcessedArtwork {
   alphaHeight: number;
 }
 
+/** One picture takes a few megabytes, so only the latest are kept through a long Practice session. */
+export const MAX_CACHED = 4;
+
 const cache = new Map<string, Promise<ProcessedArtwork>>();
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -93,12 +96,19 @@ async function build(url: string): Promise<ProcessedArtwork> {
 
 /** Loads and processes artwork. Repeat calls for the same URL share one result. */
 export function processArtwork(url: string): Promise<ProcessedArtwork> {
-  let pending = cache.get(url);
-  if (!pending) {
-    pending = build(url);
-    cache.set(url, pending);
-    // Do not cache failures, so a retry can succeed.
-    pending.catch(() => cache.delete(url));
+  const cached = cache.get(url);
+  const pending = cached ?? build(url);
+  // Added again on every use, which keeps the map in order from least to most recently used.
+  cache.delete(url);
+  cache.set(url, pending);
+  if (cached) return cached;
+
+  // Do not cache failures, so a retry can succeed.
+  pending.catch(() => cache.delete(url));
+  for (const [oldUrl, old] of cache) {
+    if (cache.size <= MAX_CACHED) break;
+    cache.delete(oldUrl);
+    old.then(({ colorUrl }) => URL.revokeObjectURL(colorUrl)).catch(() => {});
   }
   return pending;
 }
