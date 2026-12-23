@@ -41,8 +41,11 @@ export interface ProgressStore {
   setGenerations(generations: readonly Generation[]): void;
   /** Records that the player has been shown these unlocked achievements. */
   markAchievementsSeen(ids: readonly string[]): void;
-  /** Folds in progress saved elsewhere (the cloud) without losing anything from this device. */
-  mergeRemote(remote: ProgressData): void;
+  /**
+   * Folds in progress saved elsewhere (the cloud) without losing anything from this device. Settings
+   * come from `remote` unless `keepSettings` is set.
+   */
+  mergeRemote(remote: ProgressData, options?: { keepSettings?: boolean }): void;
   /** Empties this device's progress, for when a different person signs in. */
   reset(): void;
 }
@@ -116,8 +119,8 @@ export function createProgressStore(
     },
     markAchievementsSeen: (ids) => commit(markSeen(state, ids)),
     reset: () => commit(createEmptyProgress(now(), newId())),
-    mergeRemote(remote) {
-      const merged = mergeProgress(state, remote);
+    mergeRemote(remote, options) {
+      const merged = mergeProgress(state, remote, options);
       // Combining two histories can complete achievements neither one had alone; those start seen.
       commit(unlockAchievements(merged, catalogue, now(), true).data);
     },

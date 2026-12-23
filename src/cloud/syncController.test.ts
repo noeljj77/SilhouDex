@@ -269,4 +269,38 @@ describe('createSyncController', () => {
     expect(store.getSnapshot().daily.results).toEqual({});
     expect(controller.getState().status).toBe('signed-out');
   });
+
+  describe('a changed setting', () => {
+    const cloudCopy = () => JSON.stringify(createEmptyProgress(NOW, 'p2')); // difficulty: normal
+
+    it('is not undone when the cloud copy is loaded again before it was saved', async () => {
+      const backend = fakeBackend({ u1: cloudCopy() });
+      controller = createSyncController(store, backend, { now: () => NOW });
+      await controller.signIn();
+      await vi.advanceTimersByTimeAsync(0);
+
+      store.setDifficulty('hard');
+      controller.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.getSnapshot().settings.difficulty).toBe('hard');
+      expect((JSON.parse(backend.docs['u1']!) as ProgressData).settings.difficulty).toBe('hard');
+    });
+
+    it('is replaced by a newer choice from another device once it was saved', async () => {
+      const backend = fakeBackend({ u1: cloudCopy() });
+      controller = createSyncController(store, backend, { now: () => NOW });
+      await controller.signIn();
+      await vi.advanceTimersByTimeAsync(0);
+      store.setDifficulty('hard');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      const elsewhere = JSON.parse(backend.docs['u1']!) as ProgressData;
+      elsewhere.settings.difficulty = 'easy';
+      backend.docs['u1'] = JSON.stringify(elsewhere);
+      controller.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getSnapshot().settings.difficulty).toBe('easy');
+    });
+  });
 });

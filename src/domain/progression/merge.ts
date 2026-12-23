@@ -41,11 +41,15 @@ function furthest(local?: GameSession, remote?: GameSession): GameSession | unde
  *  - Practice games are joined by game id, newest {@link PRACTICE_RESULTS_CAP} kept.
  *  - Discoveries and achievements keep the earliest dates and the highest counts.
  *  - Settings come from the cloud copy, so a new device picks up the player's saved choices
- *    instead of overwriting them with its defaults.
+ *    instead of overwriting them with its defaults (unless `keepSettings` says this device's are newer).
  *  - Of two unfinished games, the one that got further is kept.
  * Merging the same data twice gives the same result.
  */
-export function mergeProgress(local: ProgressData, remote: ProgressData): ProgressData {
+export function mergeProgress(
+  local: ProgressData,
+  remote: ProgressData,
+  { keepSettings = false }: { keepSettings?: boolean } = {},
+): ProgressData {
   const dailyResults: ProgressData['daily']['results'] = { ...remote.daily.results };
   for (const [date, result] of Object.entries(local.daily.results)) {
     const other = dailyResults[date as keyof typeof dailyResults];
@@ -78,7 +82,7 @@ export function mergeProgress(local: ProgressData, remote: ProgressData): Progre
   const merged: ProgressData = {
     schemaVersion: local.schemaVersion,
     player,
-    settings: remote.settings,
+    settings: keepSettings ? local.settings : remote.settings,
     daily: { results: dailyResults },
     practice: { results: practiceResults },
     discoveries,

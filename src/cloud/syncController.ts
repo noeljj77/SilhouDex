@@ -87,6 +87,8 @@ export function createSyncController(
    * not be saved over the cloud one, which it may know nothing about.
    */
   let ready = false;
+  /** The settings the cloud is known to have. Different ones on this device are a newer choice. */
+  let savedSettings = store.getSnapshot().settings;
   /** The account this device's progress has been claimed for during this session. */
   let claimedFor: string | null = null;
   /** True while a cloud copy is being merged in, so that merge is not itself saved as a change. */
@@ -131,14 +133,20 @@ export function createSyncController(
     }
     applyingRemote = true;
     try {
-      store.mergeRemote(result.data);
+      store.mergeRemote(result.data, {
+        keepSettings: store.getSnapshot().settings !== savedSettings,
+      });
     } finally {
       applyingRemote = false;
     }
     return 'ok';
   }
 
-  const push = (id: string) => backend.save(id, JSON.stringify(store.getSnapshot()));
+  async function push(id: string) {
+    const snapshot = store.getSnapshot();
+    await backend.save(id, JSON.stringify(snapshot));
+    if (uid === id) savedSettings = snapshot.settings;
+  }
 
   /** Progress on a device that belonged to another account is not carried into this one. */
   function claimDevice(id: string) {
@@ -205,6 +213,8 @@ export function createSyncController(
       return;
     }
     uid = user.uid;
+    // On a new sign-in the account's saved choices win over whatever this device had.
+    savedSettings = store.getSnapshot().settings;
     set({ user, status: 'syncing', message: '' });
     void run(() => sync(user.uid));
   });
