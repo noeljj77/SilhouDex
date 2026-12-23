@@ -20,7 +20,10 @@ export interface CloudController {
   signOut(): Promise<void>;
   /** Pulls the latest cloud progress and pushes this device's, if signed in. */
   refresh(): void;
-  dispose(): void;
+  /** Saves a change that is still waiting for its pause, for when the page may be about to close. */
+  flush(): void;
+  /** Starts watching the sign-in and the player's progress. Returns a function that stops it. */
+  start(): () => void;
 }
 
 /** Remembers which account this device's progress belongs to. */
@@ -204,7 +207,7 @@ export function createSyncController(
     }
   }
 
-  const stopWatchingStore = store.subscribe(() => {
+  const onStoreChange = () => {
     if (!uid || blocked || applyingRemote) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -213,9 +216,9 @@ export function createSyncController(
       // Before the cloud copy has been merged in, try that again instead of saving over it.
       void run(ready ? flush : () => sync(id));
     }, debounceMs);
-  });
+  };
 
-  const stopWatchingAuth = backend.onAuthChange((user) => {
+  const onAuthChange = (user: CloudUser | null) => {
     clearTimeout(timer);
     timer = undefined;
     blocked = false;
@@ -231,7 +234,7 @@ export function createSyncController(
     savedSettings = store.getSnapshot().settings;
     set({ user, status: 'syncing', message: '' });
     void run(() => sync(user.uid));
-  });
+  };
 
   return {
     getState: () => state,
@@ -263,10 +266,18 @@ export function createSyncController(
         void run(() => sync(id));
       }
     },
-    dispose() {
-      clearTimeout(timer);
-      stopWatchingStore();
-      stopWatchingAuth();
+    flush() {
+      if (timer) void run(flush);
+    },
+    start() {
+      const stopWatchingStore = store.subscribe(onStoreChange);
+      const stopWatchingAuth = backend.onAuthChange(onAuthChange);
+      return () => {
+        clearTimeout(timer);
+        timer = undefined;
+        stopWatchingStore();
+        stopWatchingAuth();
+      };
     },
   };
 }

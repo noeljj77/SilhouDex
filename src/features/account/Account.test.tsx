@@ -35,7 +35,8 @@ function setup(state: Partial<CloudState> | null) {
     signIn: vi.fn().mockResolvedValue(undefined),
     signOut: vi.fn().mockResolvedValue(undefined),
     refresh: vi.fn(),
-    dispose: vi.fn(),
+    flush: vi.fn(),
+    start: vi.fn(() => () => {}),
   } satisfies CloudController;
   render(
     <ProgressProvider store={store}>

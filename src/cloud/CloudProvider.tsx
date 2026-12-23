@@ -27,13 +27,23 @@ export function CloudProvider({
 
   useEffect(() => {
     if (!value) return;
+    const stop = value.start();
     let hiddenAt = 0;
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt > REFRESH_AFTER_MS) value.refresh();
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        // Finishing a game and leaving straight away is normal on a phone, and may be the last chance.
+        value.flush();
+      } else if (hiddenAt && Date.now() - hiddenAt > REFRESH_AFTER_MS) value.refresh();
     };
+    const onOnline = () => value.refresh();
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
   }, [value]);
 
   return <CloudContext.Provider value={value}>{children}</CloudContext.Provider>;

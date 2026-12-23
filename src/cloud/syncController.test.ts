@@ -64,6 +64,12 @@ const finishedDaily = (store: ProgressStore, date: string, pokemonId = 25) => {
 describe('createSyncController', () => {
   let store: ProgressStore;
   let controller: CloudController;
+  let stop: (() => void) | undefined;
+  const startController = (...args: Parameters<typeof createSyncController>) => {
+    const started = createSyncController(...args);
+    stop = started.start();
+    return started;
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -73,13 +79,13 @@ describe('createSyncController', () => {
     });
   });
   afterEach(() => {
-    controller?.dispose();
+    stop?.();
     vi.useRealTimers();
   });
 
   it('starts signed out and sends nothing to the cloud', async () => {
     const backend = fakeBackend();
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     finishedDaily(store, '2026-11-02');
     await vi.advanceTimersByTimeAsync(10_000);
     expect(controller.getState().status).toBe('signed-out');
@@ -93,7 +99,7 @@ describe('createSyncController', () => {
     });
     finishedDaily(cloud, '2026-11-03', 4);
     const backend = fakeBackend({ u1: JSON.stringify(cloud.getSnapshot()) });
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     finishedDaily(store, '2026-11-02', 25);
 
     await controller.signIn();
@@ -110,7 +116,7 @@ describe('createSyncController', () => {
 
   it('saves one pause after the last change, not on every change', async () => {
     const backend = fakeBackend();
-    controller = createSyncController(store, backend, { debounceMs: 2000, now: () => NOW });
+    controller = startController(store, backend, { debounceMs: 2000, now: () => NOW });
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
     const afterSignIn = backend.save.mock.calls.length;
@@ -128,7 +134,7 @@ describe('createSyncController', () => {
   it('keeps progress on the device and reports it when the cloud cannot be reached', async () => {
     const backend = fakeBackend();
     backend.failLoad = true;
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     finishedDaily(store, '2026-11-02');
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
@@ -143,7 +149,7 @@ describe('createSyncController', () => {
       schemaVersion: SCHEMA_VERSION + 1,
     });
     const backend = fakeBackend({ u1: future });
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
     store.setDifficulty('hard');
@@ -155,7 +161,7 @@ describe('createSyncController', () => {
 
   it('never overwrites cloud progress it cannot read', async () => {
     const backend = fakeBackend({ u1: '{not json' });
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
     expect(controller.getState().status).toBe('error');
@@ -165,7 +171,7 @@ describe('createSyncController', () => {
   it('goes back to signed out, with no message, when the sign-in window is closed', async () => {
     const backend = fakeBackend();
     backend.signInResult = 'cancelled';
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     await controller.signIn();
     expect(controller.getState()).toMatchObject({ status: 'signed-out', message: '' });
   });
@@ -173,7 +179,7 @@ describe('createSyncController', () => {
   it('tells the player when sign-in fails', async () => {
     const backend = fakeBackend();
     backend.signIn.mockRejectedValueOnce(new Error('popup blocked'));
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
     await controller.signIn();
     expect(controller.getState().status).toBe('signed-out');
     expect(controller.getState().message).toMatch(/pop-ups/);
@@ -181,7 +187,7 @@ describe('createSyncController', () => {
 
   it('saves pending changes before signing out, and keeps progress on the device', async () => {
     const backend = fakeBackend();
-    controller = createSyncController(store, backend, { debounceMs: 2000, now: () => NOW });
+    controller = startController(store, backend, { debounceMs: 2000, now: () => NOW });
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -202,7 +208,7 @@ describe('createSyncController', () => {
     finishedDaily(cloud, '2026-11-03', 4);
     const backend = fakeBackend({ u1: JSON.stringify(cloud.getSnapshot()) });
     backend.failLoad = true;
-    controller = createSyncController(store, backend, { debounceMs: 2000, now: () => NOW });
+    controller = startController(store, backend, { debounceMs: 2000, now: () => NOW });
 
     await controller.signIn();
     await vi.advanceTimersByTimeAsync(0);
@@ -225,7 +231,7 @@ describe('createSyncController', () => {
   it("does not carry another account's progress into the account that signs in", async () => {
     const owner: OwnerMemory = { get: () => 'someone-else', set: vi.fn() };
     const backend = fakeBackend();
-    controller = createSyncController(store, backend, { owner, now: () => NOW });
+    controller = startController(store, backend, { owner, now: () => NOW });
     finishedDaily(store, '2026-11-02');
 
     await controller.signIn();
@@ -239,7 +245,7 @@ describe('createSyncController', () => {
   it('merges this device into the account it already belongs to', async () => {
     const owner: OwnerMemory = { get: () => 'u1', set: vi.fn() };
     const backend = fakeBackend();
-    controller = createSyncController(store, backend, { owner, now: () => NOW });
+    controller = startController(store, backend, { owner, now: () => NOW });
     finishedDaily(store, '2026-11-02');
 
     await controller.signIn();
@@ -259,7 +265,7 @@ describe('createSyncController', () => {
     const backend = fakeBackend();
     let arrive: (json: string) => void = () => {};
     backend.load.mockImplementationOnce(() => new Promise<string>((resolve) => (arrive = resolve)));
-    controller = createSyncController(store, backend, { now: () => NOW });
+    controller = startController(store, backend, { now: () => NOW });
 
     await controller.signIn();
     await controller.signOut();
@@ -270,12 +276,28 @@ describe('createSyncController', () => {
     expect(controller.getState().status).toBe('signed-out');
   });
 
+  it('saves a waiting change at once when asked to, and only then', async () => {
+    const backend = fakeBackend();
+    controller = startController(store, backend, { now: () => NOW });
+    await controller.signIn();
+    await vi.advanceTimersByTimeAsync(0);
+    backend.save.mockClear();
+    controller.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backend.save).not.toHaveBeenCalled();
+
+    store.setDifficulty('hard');
+    controller.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backend.save).toHaveBeenCalledTimes(1);
+  });
+
   describe('a changed setting', () => {
     const cloudCopy = () => JSON.stringify(createEmptyProgress(NOW, 'p2')); // difficulty: normal
 
     it('is not undone when the cloud copy is loaded again before it was saved', async () => {
       const backend = fakeBackend({ u1: cloudCopy() });
-      controller = createSyncController(store, backend, { now: () => NOW });
+      controller = startController(store, backend, { now: () => NOW });
       await controller.signIn();
       await vi.advanceTimersByTimeAsync(0);
 
@@ -292,7 +314,7 @@ describe('createSyncController', () => {
       cloud.settings.difficulty = 'easy';
       const backend = fakeBackend({ u1: JSON.stringify(cloud) });
       const owner: OwnerMemory = { get: () => 'someone-else', set: () => {} };
-      controller = createSyncController(store, backend, { owner, now: () => NOW });
+      controller = startController(store, backend, { owner, now: () => NOW });
       await controller.signIn();
       await vi.advanceTimersByTimeAsync(0);
       expect(store.getSnapshot().settings.difficulty).toBe('easy');
@@ -300,7 +322,7 @@ describe('createSyncController', () => {
 
     it('is replaced by a newer choice from another device once it was saved', async () => {
       const backend = fakeBackend({ u1: cloudCopy() });
-      controller = createSyncController(store, backend, { now: () => NOW });
+      controller = startController(store, backend, { now: () => NOW });
       await controller.signIn();
       await vi.advanceTimersByTimeAsync(0);
       store.setDifficulty('hard');
@@ -320,7 +342,7 @@ describe('createSyncController', () => {
 
     it('still signs out', async () => {
       const backend = fakeBackend();
-      controller = createSyncController(store, backend, { now: () => NOW });
+      controller = startController(store, backend, { now: () => NOW });
       await controller.signIn();
       await vi.advanceTimersByTimeAsync(0);
       backend.save.mockImplementation(never);
@@ -332,7 +354,7 @@ describe('createSyncController', () => {
 
     it('says the progress is only on this device, and saves it after a refresh', async () => {
       const backend = fakeBackend();
-      controller = createSyncController(store, backend, { now: () => NOW });
+      controller = startController(store, backend, { now: () => NOW });
       await controller.signIn();
       await vi.advanceTimersByTimeAsync(0);
       backend.save.mockImplementationOnce(never);
