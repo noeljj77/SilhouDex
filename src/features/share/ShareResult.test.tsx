@@ -169,7 +169,9 @@ describe('ShareResult: actions', () => {
     const user = userEvent.setup();
     renderShare();
     await user.click(screen.getByRole('button', { name: 'Copy result' }));
-    expect(await screen.findByText(/Could not copy/)).toBeInTheDocument();
+    const message = await screen.findByText(/Could not copy/);
+    expect(message.querySelector('svg')).toBeNull(); // no tick on a failure
+    expect(message).not.toHaveClass('text-leaf');
   });
 
   it('downloads the card under a clear file name', async () => {

@@ -26,7 +26,7 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
   const switchId = useId();
   const [spoilers, setSpoilers] = useState(false);
   const [artwork, setArtwork] = useState<CardArtwork | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -83,10 +83,10 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
 
   if (!data) return null;
 
-  const say = (value: string) => {
-    setMessage(value);
+  const say = (value: string, failed = false) => {
+    setMessage({ text: value, failed });
     clearTimeout(messageTimer.current);
-    messageTimer.current = setTimeout(() => setMessage(''), 4000);
+    messageTimer.current = setTimeout(() => setMessage(null), 4000);
   };
 
   const cardBlob = async () => {
@@ -96,15 +96,13 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
   };
 
   const onCopy = async () =>
-    say(
-      (await copyText(text))
-        ? 'Result copied to the clipboard'
-        : 'Could not copy. Select the text and copy it yourself.',
-    );
+    (await copyText(text))
+      ? say('Result copied to the clipboard')
+      : say('Could not copy. Select the text and copy it yourself.', true);
 
   const onDownload = async () => {
     const blob = await cardBlob();
-    if (!blob) return say('Could not make the card in this browser.');
+    if (!blob) return say('Could not make the card in this browser.', true);
     downloadBlob(blob, cardFileName(data, spoilers));
     say('Card saved');
   };
@@ -119,7 +117,7 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
       text,
       file,
     });
-    if (outcome === 'failed') say('Sharing did not work. Try copying the result instead.');
+    if (outcome === 'failed') say('Sharing did not work. Try copying the result instead.', true);
   };
 
   return (
@@ -188,10 +186,10 @@ export function ShareResult({ result, entry }: { result: GameResult; entry: Poke
       <p
         role="status"
         aria-live="polite"
-        className="flex min-h-5 items-center gap-1.5 text-sm font-semibold text-leaf"
+        className={`flex min-h-5 items-center gap-1.5 text-sm font-semibold ${message?.failed ? 'text-dex-dark' : 'text-leaf'}`}
       >
-        {message && <Check size={14} aria-hidden />}
-        {message}
+        {message && !message.failed && <Check size={14} aria-hidden />}
+        {message?.text}
       </p>
     </section>
   );
