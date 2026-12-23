@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgressProvider } from '../../app/ProgressProvider.tsx';
@@ -80,6 +80,15 @@ describe('sign-in controls', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: /Sign out/ }));
     expect(controller.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('show an initial when the Google picture does not load', () => {
+    setup({ status: 'synced', user: { uid: 'u', name: 'ash', photoUrl: 'https://img/gone.png' } });
+    const pictures = document.querySelectorAll('img');
+    expect(pictures).toHaveLength(2);
+    pictures.forEach((picture) => fireEvent.error(picture));
+    expect(document.querySelectorAll('img')).toHaveLength(0);
+    expect(screen.getAllByText('A')).toHaveLength(2);
   });
 
   it('explain a sync problem to a signed-in player', () => {
