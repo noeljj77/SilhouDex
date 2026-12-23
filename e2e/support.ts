@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { dailySeed, getPokemonIdForChallenge } from '../src/domain/daily/schedule.ts';
 import { createEmptyProgress, recordGameEnd } from '../src/domain/progression/record.ts';
 import type { DateKey } from '../src/lib/utcDate.ts';
+import { fakePokeApi } from './fakeApi.ts';
 
 export const PROGRESS_KEY = 'silhoudex:v1:progress';
 export const HELP_KEY = 'silhoudex:v1:seen-how-to-play';
@@ -70,6 +71,7 @@ export interface OpenOptions {
 
 /** Opens the app on a fixed day with a known save, ready to play. */
 export async function openApp(page: Page, route = 'daily', options: OpenOptions = {}) {
+  await fakePokeApi(page);
   await page.clock.install({ time: new Date(options.now ?? DAY_ONE) });
   await page.addInitScript(
     ({ progress, showHelp, progressKey, helpKey }) => {

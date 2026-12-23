@@ -13,8 +13,12 @@ import {
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 /** Fails with a readable list of what is wrong and where. */
-async function expectNoViolations(page: Page, label: string) {
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+async function expectNoViolations(
+  page: Page,
+  label: string,
+  narrow: (axe: AxeBuilder) => AxeBuilder = (axe) => axe,
+) {
+  const { violations } = await narrow(new AxeBuilder({ page }).withTags(TAGS)).analyze();
   const summary = violations.map(
     (v) => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]?.target.join(' ')}`,
   );
@@ -30,7 +34,7 @@ for (const [name, width] of [
       await page.setViewportSize({ width, height: 900 });
     });
 
-    for (const route of ['daily', 'practice', 'pokedex', 'achievements', 'profile']) {
+    for (const route of ['daily', 'practice', 'achievements', 'profile']) {
       test(`${route} has no violations`, async ({ page }) => {
         await openApp(page, route, { progress: seededProgress() });
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -38,6 +42,16 @@ for (const [name, width] of [
         await expectNoViolations(page, route);
       });
     }
+
+    // One generation has both kinds of tile there are (found and unfound). The whole list is below.
+    test('pokedex has no violations', async ({ page }) => {
+      await openApp(page, 'pokedex', { progress: seededProgress() });
+      await page.getByRole('button', { name: /^Gen I ·/ }).click();
+      await expect(page.getByText('Showing 151 of 1025')).toBeVisible();
+      await expect(page.getByRole('button', { name: /^#0001 Bulbasaur$/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^#0002 undiscovered$/ })).toBeVisible();
+      await expectNoViolations(page, 'pokedex');
+    });
 
     test('a game in progress, with the suggestion list open, has no violations', async ({
       page,
@@ -61,22 +75,33 @@ for (const [name, width] of [
     });
 
     test('the dialogs have no violations', async ({ page }) => {
+      // The pages behind the dialogs have their own tests above.
+      const dialog = (axe: AxeBuilder) => axe.include('[role=dialog]');
       await openApp(page, 'daily', { progress: seededProgress(), showHelp: true });
       await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible();
-      await expectNoViolations(page, 'how to play');
+      await expectNoViolations(page, 'how to play', dialog);
       await page.keyboard.press('Escape');
 
       await page.goto('/#/pokedex');
       await page.getByRole('button', { name: /^#0001 Bulbasaur$/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
-      await expectNoViolations(page, 'Pokédex details (discovered)');
+      await expectNoViolations(page, 'Pokédex details (discovered)', dialog);
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /^#0002 undiscovered$/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
-      await expectNoViolations(page, 'Pokédex details (undiscovered)');
+      await expectNoViolations(page, 'Pokédex details (undiscovered)', dialog);
     });
   });
 }
+
+// Slow because of the sheer number of tiles, so it runs once and leaves out text contrast, which is
+// the slowest rule and is covered at both sizes above.
+test('all 1,025 Pokédex tiles have no violations', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openApp(page, 'pokedex', { progress: seededProgress() });
+  await expect(page.getByText('Showing 1025 of 1025')).toBeVisible();
+  await expectNoViolations(page, 'whole pokedex', (axe) => axe.disableRules(['color-contrast']));
+});
 
 test.describe('keyboard and motion', () => {
   test('Tab reaches the guess box, which has a clear focus ring', async ({ page }) => {

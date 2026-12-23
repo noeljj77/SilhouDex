@@ -20,7 +20,7 @@ test.describe('the production build', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForTimeout(500);
     }
-    // Some artwork requests can be answered by an outside host's cache; only our own files must be perfect.
+    // Outside hosts can have a bad day; only our own files must be perfect.
     expect(
       problems.filter((p) => !p.includes('raw.githubusercontent.com') && !p.includes('pokeapi.co')),
     ).toEqual([]);
