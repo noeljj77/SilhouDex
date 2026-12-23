@@ -111,6 +111,11 @@ describe('SilhouetteStage', () => {
     expect(screen.getByText('Loading silhouette…')).toBeInTheDocument();
   });
 
+  it('does not hide the retry button from screen readers inside an image', () => {
+    render(<SilhouetteStage status="error" stage={0} onRetry={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Try again' }).closest('[role=img]')).toBeNull();
+  });
+
   it('shows an error with a working retry button', async () => {
     const onRetry = vi.fn();
     render(<SilhouetteStage status="error" stage={0} onRetry={onRetry} />);

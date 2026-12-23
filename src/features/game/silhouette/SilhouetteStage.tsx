@@ -53,8 +53,8 @@ export function SilhouetteStage({
       </div>
 
       <div
-        role="img"
-        aria-label={label}
+        // Screen readers see an image as one flat thing, so with a button inside it cannot be one.
+        {...(status === 'error' ? {} : { role: 'img', 'aria-label': label })}
         className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-black bg-[radial-gradient(circle_at_50%_45%,#9be0ff_0%,#3fa9ff_55%,#1767d1_100%)]"
       >
         <div className="sunburst pointer-events-none absolute -inset-[40%]" />
