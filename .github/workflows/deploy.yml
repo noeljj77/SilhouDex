@@ -12,16 +12,17 @@ on:
 permissions:
   contents: read
 
-# One run at a time per branch, so a pull request's checks are never cancelled by another branch's
-# run, and a newer push to main waits for the running deployment instead of cancelling it.
+# One run at a time per branch. A newer push to a pull request replaces the checks still running for
+# the old one; on main a newer push waits, so a deployment is never cut off half way.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Lint, test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -41,8 +42,17 @@ jobs:
           path: dist
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Let the other parts finish, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      # Chrome is already on GitHub's machines, so there is no browser to download.
+      E2E_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v7
 
@@ -52,16 +62,15 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
 
       # Builds the site, serves it, and drives it in a real browser: a full game, layouts from 320 to
       # 1920 pixels wide, and an accessibility scan of every screen.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report
             test-results
@@ -70,8 +79,9 @@ jobs:
   deploy:
     name: Publish to GitHub Pages
     needs: [build, e2e]
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
