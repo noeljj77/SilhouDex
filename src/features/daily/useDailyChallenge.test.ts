@@ -50,4 +50,21 @@ describe('useDailyChallenge', () => {
     });
     expect(result.current).toMatchObject({ kind: 'ready', challenge: { challengeNumber: 1 } });
   });
+
+  it('catches up soon after the computer wakes on another day', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-05T12:00:00Z') });
+    const { result } = renderHook(() => useDailyChallenge());
+    // Asleep: the clock moves on, the timers do not.
+    vi.setSystemTime(new Date('2026-11-06T08:00:00Z'));
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(result.current).toMatchObject({ challenge: { dateKey: '2026-11-06' } });
+  });
+
+  it('catches up at once when the tab is looked at again', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-05T12:00:00Z') });
+    const { result } = renderHook(() => useDailyChallenge());
+    vi.setSystemTime(new Date('2026-11-06T08:00:00Z'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(result.current).toMatchObject({ challenge: { dateKey: '2026-11-06' } });
+  });
 });
