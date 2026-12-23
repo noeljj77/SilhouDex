@@ -1,6 +1,6 @@
 import { Frown, Sparkles, Trophy, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { typeStyle } from '../../components/typeColors.ts';
 import type { GameResult, FinishedStatus } from '../../domain/game/types.ts';
 import type { PokemonIndexEntry } from '../../domain/pokemon/types.ts';
@@ -17,14 +17,24 @@ export function ResultPanel({
   result,
   entry,
   isNewDiscovery,
+  takeFocus = false,
   children,
 }: {
   result: GameResult;
   entry: PokemonIndexEntry;
   isNewDiscovery: boolean;
+  /**
+   * Set when the game has just ended: the guess box that had the focus is gone, so keyboard and
+   * screen-reader players are taken to the result instead of back to the top of the page.
+   */
+  takeFocus?: boolean;
   children?: ReactNode;
 }) {
   const { text, icon: Icon, tone } = HEADLINES[result.status];
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takeFocus) headingRef.current?.focus({ preventScroll: true });
+  }, [takeFocus]);
   return (
     <motion.section
       aria-label="Result"
@@ -37,7 +47,9 @@ export function ResultPanel({
         className={`flex items-center gap-2 border-b-2 border-ink px-5 py-3 font-display text-xl ${result.status === 'won' ? 'bg-volt' : 'bg-line'} ${tone}`}
       >
         <Icon size={22} aria-hidden />
-        <h2>{text}</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+          {text}
+        </h2>
       </div>
 
       <div className="px-5">

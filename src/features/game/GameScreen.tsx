@@ -81,6 +81,7 @@ export function GameScreen({
     if (silhouette.status === 'error') silhouette.retry();
     if (details.status === 'error') details.retry();
   };
+  const [startedFinished] = useState(finished !== null);
   const guessedIds = useMemo(() => new Set(guesses.map((g) => g.pokemonId)), [guesses]);
 
   return (
@@ -111,6 +112,7 @@ export function GameScreen({
               result={finished.result}
               entry={entry}
               isNewDiscovery={finished.isNewDiscovery}
+              takeFocus={!startedFinished}
             >
               {resultFooter}
             </ResultPanel>

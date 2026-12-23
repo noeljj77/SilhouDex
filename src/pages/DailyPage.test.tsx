@@ -103,6 +103,17 @@ describe('DailyPage: playing', () => {
     ).toBeInTheDocument();
   });
 
+  it('takes the focus to the result when the game ends, but not on a later visit', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderDaily();
+    await ready();
+    await guess(user, 'Bulbasaur');
+    expect(screen.getByRole('heading', { name: 'You got it!' })).toHaveFocus();
+    unmount();
+    renderDaily();
+    expect(screen.getByRole('heading', { name: 'You got it!' })).not.toHaveFocus();
+  });
+
   it('ignores a repeated guess without a penalty', async () => {
     const user = userEvent.setup();
     renderDaily();
