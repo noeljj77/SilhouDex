@@ -201,6 +201,40 @@ describe('migrateToCurrent', () => {
   });
 });
 
+describe('when storage is full', () => {
+  /** Real storage that refuses progress while a (large) cached record is in it. */
+  const nearlyFull = () => {
+    localStorage.setItem('cache', 'big');
+    return {
+      getItem: (key: string) => localStorage.getItem(key),
+      removeItem: (key: string) => localStorage.removeItem(key),
+      setItem(key: string, value: string) {
+        if (key === STORAGE_KEY && localStorage.getItem('cache')) throw new DOMException('full');
+        localStorage.setItem(key, value);
+      },
+    } as Storage;
+  };
+
+  it('makes room by dropping cached data, and saves', () => {
+    const freeSpace = () => localStorage.removeItem('cache');
+    const repo = createLocalRepository({ storage: nearlyFull(), freeSpace });
+    const data = createEmptyProgress(NOW, 'player-1');
+    repo.save(data);
+    expect(repo.mode).toBe('persistent');
+    expect(make().load()).toEqual(data);
+  });
+
+  it('says so if that did not help, and recovers once there is room', () => {
+    const repo = createLocalRepository({ storage: nearlyFull() });
+    const data = createEmptyProgress(NOW, 'player-1');
+    repo.save(data);
+    expect(repo.mode).toBe('memory');
+    localStorage.removeItem('cache');
+    repo.save(data);
+    expect(repo.mode).toBe('persistent');
+  });
+});
+
 describe('changes made by another tab', () => {
   const announce = (key: string, newValue: string | null) =>
     window.dispatchEvent(new StorageEvent('storage', { key, newValue }));

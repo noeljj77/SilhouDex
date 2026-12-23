@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { createDetailsCache } from '../data/pokeapi/cache.ts';
 import { createLocalRepository } from '../persistence/localRepository.ts';
 import { ProgressContext, createProgressStore, type ProgressStore } from './progressStore.ts';
 
@@ -10,6 +11,13 @@ export function ProgressProvider({
   store?: ProgressStore;
   children: ReactNode;
 }) {
-  const [value] = useState(() => store ?? createProgressStore(createLocalRepository()));
+  const [value] = useState(
+    () =>
+      store ??
+      createProgressStore(
+        // Saved Pokémon details can fill the browser's storage. Progress matters more.
+        createLocalRepository({ freeSpace: () => createDetailsCache().clear() }),
+      ),
+  );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

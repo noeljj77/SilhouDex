@@ -26,6 +26,8 @@ export interface LocalRepositoryOptions {
   storage?: Storage;
   now?: () => string;
   playerId?: () => string;
+  /** Makes room when storage is full, by dropping things that can be downloaded again. */
+  freeSpace?: () => void;
 }
 
 function getStorage(storage?: Storage): Storage | null {
@@ -58,10 +60,17 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
 
   const save = (data: ProgressData) => {
     if (!store || mode === 'read-only') return;
+    const json = JSON.stringify(data);
     try {
-      store.setItem(STORAGE_KEY, JSON.stringify(data));
+      try {
+        store.setItem(STORAGE_KEY, json);
+      } catch {
+        options.freeSpace?.();
+        store.setItem(STORAGE_KEY, json);
+      }
+      mode = 'persistent';
     } catch {
-      mode = 'memory'; // storage became unavailable or full
+      mode = 'memory'; // storage became unavailable, or is still full
     }
   };
 
