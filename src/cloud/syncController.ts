@@ -146,9 +146,9 @@ export function createSyncController(
     }
     applyingRemote = true;
     try {
-      store.mergeRemote(result.data, {
-        keepSettings: store.getSnapshot().settings !== savedSettings,
-      });
+      const keepSettings = store.getSnapshot().settings !== savedSettings;
+      store.mergeRemote(result.data, { keepSettings });
+      if (!keepSettings) savedSettings = store.getSnapshot().settings;
     } finally {
       applyingRemote = false;
     }
@@ -169,6 +169,7 @@ export function createSyncController(
       applyingRemote = true;
       try {
         store.reset();
+        savedSettings = store.getSnapshot().settings;
       } finally {
         applyingRemote = false;
       }

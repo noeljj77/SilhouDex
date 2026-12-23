@@ -287,6 +287,17 @@ describe('createSyncController', () => {
       expect((JSON.parse(backend.docs['u1']!) as ProgressData).settings.difficulty).toBe('hard');
     });
 
+    it('from the account wins when that account signs in on a device used by another', async () => {
+      const cloud = JSON.parse(cloudCopy()) as ProgressData;
+      cloud.settings.difficulty = 'easy';
+      const backend = fakeBackend({ u1: JSON.stringify(cloud) });
+      const owner: OwnerMemory = { get: () => 'someone-else', set: () => {} };
+      controller = createSyncController(store, backend, { owner, now: () => NOW });
+      await controller.signIn();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getSnapshot().settings.difficulty).toBe('easy');
+    });
+
     it('is replaced by a newer choice from another device once it was saved', async () => {
       const backend = fakeBackend({ u1: cloudCopy() });
       controller = createSyncController(store, backend, { now: () => NOW });
