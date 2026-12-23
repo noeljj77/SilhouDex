@@ -41,7 +41,7 @@ function PracticeRound({ onNext }: { onNext(): void }) {
   const [round] = useState(() => {
     const snapshot = store.getSnapshot();
     const active = snapshot.practice.active;
-    if (active && active.status === 'playing') {
+    if (active?.status === 'playing' && pokedexIndex.getById(active.pokemonId)) {
       return { sessionId: active.id, pokemonId: active.pokemonId, resume: active };
     }
     const pokemonId = pickPracticePokemonId(

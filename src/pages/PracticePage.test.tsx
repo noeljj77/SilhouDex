@@ -68,6 +68,21 @@ const guess = async (user: ReturnType<typeof userEvent.setup>, name: string) => 
 };
 
 describe('PracticePage', () => {
+  it('starts a new game instead of crashing on a saved one for an unknown Pokémon', async () => {
+    const store = createProgressStore(createLocalRepository());
+    store.saveActive('practice', {
+      id: 'old',
+      mode: 'practice',
+      pokemonId: 99_999,
+      guesses: [],
+      status: 'playing',
+      startedAt: '2026-11-01T10:00:00.000Z',
+    });
+    renderPractice();
+    await ready();
+    expect(points()).toBe(100);
+  });
+
   it('starts a game and says it never affects the daily streak', async () => {
     renderPractice();
     await ready();
