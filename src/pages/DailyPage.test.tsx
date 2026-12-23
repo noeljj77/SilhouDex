@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProgressProvider } from '../app/ProgressProvider.tsx';
@@ -477,5 +477,69 @@ describe('DailyPage: data check', () => {
   it('uses real clue data for the answer', () => {
     const { species, pokemon, chain } = fixtures.bulbasaur;
     expect(mapDetails(species, pokemon, chain).id).toBe(1);
+  });
+});
+
+describe('DailyPage: progress made somewhere else while it is open', () => {
+  /** What another tab does: writes the shared save, which the browser then announces to this one. */
+  function otherTab(change: (data: ProgressData) => void) {
+    const data: ProgressData = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ??
+        JSON.stringify(createEmptyProgress(`${BULBASAUR_DAY}T09:00:00.000Z`, 'p')),
+    );
+    change(data);
+    const newValue = JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY, newValue);
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: STORAGE_KEY, newValue, storageArea: localStorage }),
+      );
+    });
+  }
+  const at = `${BULBASAUR_DAY}T10:00:00.000Z`;
+
+  it('locks the day when it has been finished there', async () => {
+    renderDaily();
+    await ready();
+    otherTab((data) => {
+      data.daily.results[BULBASAUR_DAY] = {
+        sessionId: `daily-${BULBASAUR_DAY}`,
+        mode: 'daily',
+        pokemonId: 1,
+        status: 'lost',
+        score: 0,
+        wrongGuesses: 6,
+        revealsUsed: 5,
+        completedAt: at,
+        dateKey: BULBASAUR_DAY,
+        challengeNumber: 1,
+      };
+    });
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Result' })).toHaveTextContent('Out of guesses');
+  });
+
+  it('carries on from the guesses made there', async () => {
+    const user = userEvent.setup();
+    renderDaily();
+    await ready();
+    otherTab((data) => {
+      data.daily.active = {
+        id: `daily-${BULBASAUR_DAY}`,
+        mode: 'daily',
+        pokemonId: 1,
+        dateKey: BULBASAUR_DAY,
+        guesses: [
+          { pokemonId: 4, correct: false, at },
+          { pokemonId: 7, correct: false, at },
+        ],
+        status: 'playing',
+        startedAt: at,
+      };
+    });
+    expect(points()).toBe(70);
+    await guess(user, 'Pikachu');
+    expect(points()).toBe(55);
+    expect(stored().daily.active?.guesses).toHaveLength(3);
   });
 });

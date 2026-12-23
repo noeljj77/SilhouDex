@@ -65,7 +65,13 @@ function PracticeRound({ onNext }: { onNext(): void }) {
   );
   const onProgress = useCallback((s: GameSession) => store.saveActive('practice', s), [store]);
   const onFinish = useCallback((s: GameSession) => store.finishGame(s), [store]);
-  const game = useGameController({ start, resume: round.resume, onProgress, onFinish });
+  const game = useGameController({
+    start,
+    resume: round.resume,
+    saved: progress.practice.active,
+    onProgress,
+    onFinish,
+  });
 
   const played = progress.practice.results.length;
   // Choosing generations is allowed until the first guess, and again from the next Pokémon.

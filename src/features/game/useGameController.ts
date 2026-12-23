@@ -10,6 +10,8 @@ export interface GameControllerOptions {
   start(): GameSession;
   /** An unfinished game to continue (for example after a page refresh). */
   resume?: GameSession;
+  /** The saved unfinished game, which moves ahead when it is also played in another tab or device. */
+  saved?: GameSession;
   /** Called after every guess that leaves the game running, so a refresh can resume it. */
   onProgress(session: GameSession): void;
   /** Called once when the game ends. Locks in the result. */
@@ -30,8 +32,13 @@ export interface GameController {
  * Mount it with a `key` per challenge so a new day starts a new controller.
  */
 export function useGameController(options: GameControllerOptions): GameController {
-  const { onProgress, onFinish } = options;
-  const [session, setSession] = useState<GameSession>(() => options.resume ?? options.start());
+  const { onProgress, onFinish, saved } = options;
+  const [own, setSession] = useState<GameSession>(() => options.resume ?? options.start());
+  // Carry on from the saved game if it has got further than this screen has.
+  const session =
+    saved?.id === own.id && own.status === 'playing' && saved.guesses.length > own.guesses.length
+      ? saved
+      : own;
   const [finish, setFinish] = useState<FinishOutcome | null>(null);
 
   const apply = useCallback(

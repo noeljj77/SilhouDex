@@ -18,6 +18,8 @@ export interface ProgressRepository {
   readonly mode: StorageMode;
   load(): ProgressData;
   save(data: ProgressData): void;
+  /** Calls back with the progress another open tab has just saved. Returns a function to stop. */
+  onExternalChange?(listener: (data: ProgressData) => void): () => void;
 }
 
 export interface LocalRepositoryOptions {
@@ -68,6 +70,21 @@ export function createLocalRepository(options: LocalRepositoryOptions = {}): Pro
       return mode;
     },
     save,
+    onExternalChange(listener) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key !== STORAGE_KEY || event.newValue === null) return;
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(event.newValue);
+        } catch {
+          return;
+        }
+        const result = migrateToCurrent(parsed, { now: now(), playerId: playerId() });
+        if (result.status === 'ok') listener(result.data);
+      };
+      window.addEventListener('storage', onStorage);
+      return () => window.removeEventListener('storage', onStorage);
+    },
     load() {
       const fresh = () => createEmptyProgress(now(), playerId());
       if (!store) return fresh();

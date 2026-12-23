@@ -77,6 +77,14 @@ export function createProgressStore(
     listeners.forEach((l) => l());
   };
 
+  // Every save writes everything, so a tab that knew nothing of another tab's games would wipe them
+  // out. Folding them in here keeps both. It is not saved again: the other tab just did that, and
+  // two tabs answering each other's saves would never stop.
+  repo.onExternalChange?.((data) => {
+    state = mergeProgress(state, data);
+    listeners.forEach((l) => l());
+  });
+
   return {
     getSnapshot: () => state,
     subscribe(listener) {

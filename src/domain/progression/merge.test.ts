@@ -169,6 +169,25 @@ describe('mergeProgress', () => {
     expect(mergeProgress(local, empty()).daily.active).toEqual(active());
   });
 
+  it('keeps the unfinished daily game that got further', () => {
+    const at = (over: Partial<GameSession>) => ({
+      ...empty(),
+      daily: { results: {}, active: active(over) },
+    });
+    const guess = { pokemonId: 1, correct: false, at: T1 };
+    const fresh = at({});
+    const played = at({ guesses: [guess] });
+    const yesterday = at({ dateKey: '2026-11-03' as DateKey, guesses: [guess, guess] });
+    for (const [a, b, kept] of [
+      [fresh, played, played],
+      [played, fresh, played],
+      [yesterday, fresh, fresh],
+      [fresh, yesterday, fresh],
+    ] as const) {
+      expect(mergeProgress(a, b).daily.active).toEqual(kept.daily.active);
+    }
+  });
+
   it('is the same when applied twice', () => {
     const local = withDaily(empty(), daily('2026-11-02'));
     const remote = {

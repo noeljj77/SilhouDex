@@ -114,6 +114,7 @@ function LockedDaily({ challenge, result }: { challenge: DailyChallenge; result:
 
 function PlayableDaily({ challenge }: { challenge: DailyChallenge }) {
   const store = useProgressStore();
+  const { daily } = useProgress();
 
   // An unfinished game from earlier today resumes; one from another day is ignored.
   const [resume] = useState<GameSession | undefined>(() => {
@@ -137,7 +138,17 @@ function PlayableDaily({ challenge }: { challenge: DailyChallenge }) {
   );
   const onProgress = useCallback((s: GameSession) => store.saveActive('daily', s), [store]);
   const onFinish = useCallback((s: GameSession) => store.finishGame(s), [store]);
-  const game = useGameController({ start, resume, onProgress, onFinish });
+  const game = useGameController({
+    start,
+    resume,
+    saved: daily.active,
+    onProgress,
+    onFinish,
+  });
+
+  // Finished in another tab, or on another device while signing in: the day is locked here too.
+  const elsewhere = daily.results[challenge.dateKey];
+  if (elsewhere && !game.finish) return <LockedDaily challenge={challenge} result={elsewhere} />;
 
   return (
     <GameScreen

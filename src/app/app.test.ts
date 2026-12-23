@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEmptyProgress } from '../domain/progression/record.ts';
 import type { GameSession } from '../domain/game/types.ts';
+import type { ProgressData } from '../domain/progression/types.ts';
 import type { ProgressRepository } from '../persistence/localRepository.ts';
 import { createProgressStore } from './progressStore.ts';
 import { DEFAULT_ROUTE, hrefFor, parseRoute, ROUTES } from './router.ts';
@@ -69,6 +70,30 @@ describe('createProgressStore', () => {
     unsubscribe();
     store.clearActive('daily');
     expect(calls).toBe(1);
+  });
+
+  it('folds in what another tab saves, without saving it again', () => {
+    let otherTabSaves: (data: ProgressData) => void = () => {};
+    const repo = {
+      ...makeRepo(),
+      onExternalChange: (listener: (data: ProgressData) => void) => {
+        otherTabSaves = listener;
+        return () => {};
+      },
+    };
+    const save = vi.spyOn(repo, 'save');
+    const store = createProgressStore(repo, { catalogue: [] });
+    const other = createProgressStore(makeRepo(), { catalogue: [] });
+    const won = { status: 'won', endedAt: NOW } as const;
+    other.finishGame(session(won));
+    otherTabSaves(other.getSnapshot());
+    expect(save).not.toHaveBeenCalled();
+
+    // The next change here keeps the other tab's game instead of wiping it out.
+    store.finishGame(session({ ...won, id: 'p1', mode: 'practice', dateKey: undefined }));
+    const saved = save.mock.lastCall![0];
+    expect(Object.keys(saved.daily.results)).toEqual(['2026-11-02']);
+    expect(saved.practice.results).toHaveLength(1);
   });
 
   it('finishing a game records it once and clears the unfinished game', () => {

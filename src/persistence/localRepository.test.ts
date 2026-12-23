@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEmptyProgress, recordGameEnd } from '../domain/progression/record.ts';
 import type { GameResult } from '../domain/game/types.ts';
 import type { DateKey } from '../lib/utcDate.ts';
@@ -198,5 +198,31 @@ describe('migrateToCurrent', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(createEmptyProgress(NOW, 'player-1')));
     make().load();
     expect(backups()).toHaveLength(0);
+  });
+});
+
+describe('changes made by another tab', () => {
+  const announce = (key: string, newValue: string | null) =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+
+  it('are passed on, until told to stop', () => {
+    const heard = vi.fn();
+    const stop = make().onExternalChange!(heard);
+    const data = recordGameEnd(createEmptyProgress(NOW, 'player-1'), result).data;
+    announce(STORAGE_KEY, JSON.stringify(data));
+    expect(heard).toHaveBeenCalledExactlyOnceWith(data);
+    stop();
+    announce(STORAGE_KEY, JSON.stringify(data));
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('are ignored when they are not progress this version can read', () => {
+    const heard = vi.fn();
+    make().onExternalChange!(heard);
+    announce('something-else', '{}');
+    announce(STORAGE_KEY, null);
+    announce(STORAGE_KEY, '{not json');
+    announce(STORAGE_KEY, JSON.stringify({ schemaVersion: 99 }));
+    expect(heard).not.toHaveBeenCalled();
   });
 });

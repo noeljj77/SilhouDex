@@ -1,4 +1,4 @@
-import type { GameResult } from '../game/types.ts';
+import type { GameResult, GameSession } from '../game/types.ts';
 import { PRACTICE_RESULTS_CAP } from './record.ts';
 import type { AchievementState, Discovery, ProgressData } from './types.ts';
 
@@ -25,12 +25,24 @@ function mergeAchievement(a: AchievementState, b: AchievementState): Achievement
 }
 
 /**
+ * The unfinished game to keep: the later day's, or for the same game the one with more guesses, so
+ * guesses made elsewhere cannot be taken back. Two different games of the same age keep `local`.
+ */
+function furthest(local?: GameSession, remote?: GameSession): GameSession | undefined {
+  if (!local || !remote) return local ?? remote;
+  const [localDay, remoteDay] = [local.dateKey ?? '', remote.dateKey ?? ''];
+  if (localDay !== remoteDay) return localDay > remoteDay ? local : remote;
+  return remote.id === local.id && remote.guesses.length > local.guesses.length ? remote : local;
+}
+
+/**
  * Combines progress from this device with progress saved in the cloud, without losing either.
  *  - A daily date keeps the result that was finished first (days stay locked).
  *  - Practice games are joined by game id, newest {@link PRACTICE_RESULTS_CAP} kept.
  *  - Discoveries and achievements keep the earliest dates and the highest counts.
  *  - Settings come from the cloud copy, so a new device picks up the player's saved choices
- *    instead of overwriting them with its defaults. Unfinished games come from `local`.
+ *    instead of overwriting them with its defaults.
+ *  - Of two unfinished games, the one that got further is kept.
  * Merging the same data twice gives the same result.
  */
 export function mergeProgress(local: ProgressData, remote: ProgressData): ProgressData {
@@ -74,11 +86,11 @@ export function mergeProgress(local: ProgressData, remote: ProgressData): Progre
   };
 
   // An unfinished game is dropped once that day (or that practice round) has a saved result.
-  const dailyActive = local.daily.active ?? remote.daily.active;
+  const dailyActive = furthest(local.daily.active, remote.daily.active);
   if (dailyActive && !(dailyActive.dateKey && dailyResults[dailyActive.dateKey])) {
     merged.daily.active = dailyActive;
   }
-  const practiceActive = local.practice.active ?? remote.practice.active;
+  const practiceActive = furthest(local.practice.active, remote.practice.active);
   if (practiceActive && !practiceById.has(practiceActive.id)) {
     merged.practice.active = practiceActive;
   }
