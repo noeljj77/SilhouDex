@@ -5,7 +5,7 @@ import type { GameSession } from '../domain/game/types.ts';
 import type { ProgressData } from '../domain/progression/types.ts';
 import type { ProgressRepository } from '../persistence/localRepository.ts';
 import { createSyncController, type CloudController, type OwnerMemory } from './syncController.ts';
-import type { CloudBackend, CloudUser } from './types.ts';
+import type { CloudBackend, CloudUser, SignInOutcome } from './types.ts';
 
 const NOW = '2026-11-02T10:00:00.000Z';
 const user: CloudUser = { uid: 'u1', name: 'Ash', photoUrl: null };
@@ -22,7 +22,7 @@ function fakeBackend(saved: Record<string, string> = {}) {
     saves: 0,
     failLoad: false,
     failSave: false,
-    signInResult: 'signed-in' as 'signed-in' | 'cancelled',
+    signInResult: 'signed-in' as SignInOutcome,
     onAuthChange: vi.fn((cb: (u: CloudUser | null) => void) => {
       callback = cb;
       cb(null);
@@ -176,13 +176,27 @@ describe('createSyncController', () => {
     expect(controller.getState()).toMatchObject({ status: 'signed-out', message: '' });
   });
 
-  it('tells the player when sign-in fails', async () => {
+  it.each([
+    ['blocked', /pop-ups/],
+    ['offline', /connection/],
+  ] as const)('explains a sign-in that was %s', async (outcome, message) => {
     const backend = fakeBackend();
-    backend.signIn.mockRejectedValueOnce(new Error('popup blocked'));
+    backend.signInResult = outcome;
     controller = startController(store, backend, { now: () => NOW });
     await controller.signIn();
     expect(controller.getState().status).toBe('signed-out');
-    expect(controller.getState().message).toMatch(/pop-ups/);
+    expect(controller.getState().message).toMatch(message);
+  });
+
+  it('does not blame pop-ups for any other failure', async () => {
+    const backend = fakeBackend();
+    backend.signIn.mockRejectedValueOnce(new Error('something else'));
+    controller = startController(store, backend, { now: () => NOW });
+    await controller.signIn();
+    expect(controller.getState()).toMatchObject({
+      status: 'signed-out',
+      message: 'Sign-in did not work. Please try again in a moment.',
+    });
   });
 
   it('saves pending changes before signing out, and keeps progress on the device', async () => {

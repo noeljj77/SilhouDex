@@ -1,9 +1,16 @@
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { firebaseConfig } from './firebaseConfig.ts';
-import type { CloudBackend, CloudUser } from './types.ts';
+import type { CloudBackend, CloudUser, SignInOutcome } from './types.ts';
 
 const COLLECTION = 'users';
+
+const SIGN_IN_ERRORS: Record<string, SignInOutcome> = {
+  'auth/popup-closed-by-user': 'cancelled',
+  'auth/cancelled-popup-request': 'cancelled',
+  'auth/popup-blocked': 'blocked',
+  'auth/network-request-failed': 'offline',
+};
 
 /** Firebase's code is loaded on demand, so it never slows down a visit that does not sign in. */
 const loadAuth = () => Promise.all([import('firebase/app'), import('firebase/auth')]);
@@ -75,15 +82,15 @@ export function createFirebaseBackend(): CloudBackend {
       // The sign-in code is normally ready by the time the player taps the button. Opening the
       // window straight from the tap keeps phone browsers from blocking it as an unwanted pop-up.
       void getStoreModules().catch(() => {});
-      const { auth, api } = authReady ?? (await getAuthModules());
       try {
+        const { auth, api } = authReady ?? (await getAuthModules());
         await api.signInWithPopup(auth, new api.GoogleAuthProvider());
         return 'signed-in';
       } catch (error) {
-        const code = (error as { code?: string }).code;
-        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-          return 'cancelled';
-        }
+        const outcome = SIGN_IN_ERRORS[(error as { code?: string }).code ?? ''];
+        if (outcome) return outcome;
+        // The sign-in code itself is downloaded on demand, which fails in its own way offline.
+        if (!navigator.onLine) return 'offline';
         throw error;
       }
     },

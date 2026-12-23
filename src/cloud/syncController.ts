@@ -1,7 +1,7 @@
 import type { ProgressStore } from '../app/progressStore.ts';
 import { migrateToCurrent } from '../persistence/migrations.ts';
 import { newId } from '../lib/id.ts';
-import type { CloudBackend, CloudUser } from './types.ts';
+import type { CloudBackend, CloudUser, SignInOutcome } from './types.ts';
 
 export type CloudStatus = 'signed-out' | 'signing-in' | 'syncing' | 'synced' | 'error';
 
@@ -72,6 +72,12 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
+const SIGN_IN_MESSAGES: Record<Exclude<SignInOutcome, 'signed-in'>, string> = {
+  cancelled: '',
+  blocked: 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
+  offline: 'Could not reach Google. Check your connection and try again.',
+};
+const SIGN_IN_FAILED = 'Sign-in did not work. Please try again in a moment.';
 const OFFLINE = 'Could not reach the cloud. Your progress is still saved on this device.';
 
 /**
@@ -246,12 +252,11 @@ export function createSyncController(
       set({ status: 'signing-in', message: '' });
       try {
         const outcome = await backend.signIn();
-        if (outcome === 'cancelled') set({ status: 'signed-out' });
+        if (outcome !== 'signed-in') {
+          set({ status: 'signed-out', message: SIGN_IN_MESSAGES[outcome] });
+        }
       } catch {
-        set({
-          status: 'signed-out',
-          message: 'Sign-in did not work. Allow pop-ups for this site and try again.',
-        });
+        set({ status: 'signed-out', message: SIGN_IN_FAILED });
       }
     },
     async signOut() {
