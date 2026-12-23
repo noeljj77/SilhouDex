@@ -69,6 +69,17 @@ describe('SilhouetteStage', () => {
     expect(sparkles[0]!.closest('[aria-hidden]')).not.toBeNull();
   });
 
+  it('turns the rays behind the Pokémon only while the game is on', () => {
+    const stage = (solved: boolean) => (
+      <SilhouetteStage status="ready" artwork={artwork} order={order} stage={5} solved={solved} />
+    );
+    const { container, rerender } = render(stage(false));
+    const rays = container.querySelector<HTMLElement>('.sunburst')!;
+    expect(rays.style.animationPlayState).toBe('');
+    rerender(stage(true));
+    expect(rays.style.animationPlayState).toBe('paused');
+  });
+
   it('also shows sparkles while loading', () => {
     const { container } = render(<SilhouetteStage status="loading" stage={0} />);
     expect(container.querySelectorAll('.sparkle').length).toBeGreaterThan(0);

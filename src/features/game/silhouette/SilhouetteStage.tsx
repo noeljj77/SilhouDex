@@ -57,7 +57,11 @@ export function SilhouetteStage({
         {...(status === 'error' ? {} : { role: 'img', 'aria-label': label })}
         className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-black bg-[radial-gradient(circle_at_50%_45%,#9be0ff_0%,#3fa9ff_55%,#1767d1_100%)]"
       >
-        <div className="sunburst pointer-events-none absolute -inset-[40%]" />
+        {/* The rays stop where they are once the game is over: no need to keep the screen busy. */}
+        <div
+          className="sunburst pointer-events-none absolute -inset-[40%]"
+          style={solved ? { animationPlayState: 'paused' } : undefined}
+        />
         <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_50px_rgb(5_30_90/0.55)]" />
         <Sparkles />
         {ready ? (
